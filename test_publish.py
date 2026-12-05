@@ -42,17 +42,14 @@ class PublicationTests(unittest.TestCase):
                 self.assertNotIn("<script>", page)
             self.assertIn("ui-guidelines.txt", json.loads((root / "ui-guidelines.publication.json").read_text("utf-8"))["source"])
 
-    def test_transient_failure_does_not_prevent_other_withdrawal(self):
+    def test_writing_link_is_never_replaced_by_a_copy(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            publish("writing", root)
-            publish("old UI", root, slug="ui-guidelines")
-            with patch("publish.fetch_source", side_effect=[RuntimeError("temporary"), ("withdrawn", False)]):
-                with self.assertRaises(RuntimeError):
-                    synchronize(root)
-            self.assertEqual((root / "writing-assistant.md").read_text("utf-8"), "writing")
-            self.assertEqual((root / "ui-guidelines.md").read_text("utf-8"), "withdrawn")
-            self.assertFalse(json.loads((root / "ui-guidelines.publication.json").read_text("utf-8"))["available"])
+            (root / "writing-assistant.md").write_text("link", encoding="utf-8")
+            with patch("publish.fetch_source", return_value=("UI", True)) as fetch:
+                synchronize(root)
+            self.assertEqual(fetch.call_count, 1)
+            self.assertEqual((root / "writing-assistant.md").read_text("utf-8"), "link")
 
     def test_explicit_withdrawal_replaces_live_content(self):
         headers = Message()

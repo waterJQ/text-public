@@ -77,6 +77,8 @@ def fetch_source(source=SOURCE):
 def synchronize(output):
     failures = []
     for slug in ("writing-assistant", "ui-guidelines"):
+        if slug == "writing-assistant":
+            continue  # The fixed URL enforces publication on each read.
         try:
             content, available = fetch_source(SOURCE.replace("writing-assistant", slug))
             publish(content, output, available=available, slug=slug)
